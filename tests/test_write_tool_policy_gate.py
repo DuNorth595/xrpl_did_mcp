@@ -31,6 +31,17 @@ def _call(tool: str, args: dict) -> dict:
     return asyncio.run(_run())
 
 
+def _ephemeral_wallet():
+    """A throwaway wallet for the write-path tests.
+
+    The seed is generated at runtime and never written down, so no
+    seed-shaped literal appears in the repository.
+    """
+    from xrpl.wallet import Wallet
+
+    return Wallet.create()
+
+
 def _policy(tmp_path, body):
     path = tmp_path / "trust_policy.json"
     path.write_text(json.dumps(body), encoding="utf-8")
@@ -152,11 +163,12 @@ def test_accept_credential_is_refused_by_the_policy(monkeypatch, tmp_path):
             "issuer": "rIssuer",
             "credential_type": "agent-authorization",
             "network": "testnet",
-            # A freshly generated, unfunded throwaway testnet account. The
-            # seed has to be valid, because for this tool the agent being
-            # checked is the SIGNING ACCOUNT -- which only exists once the
-            # wallet is derived from the seed.
-            "seed": "REMOVED_BY_SECURITY_FIX",
+            # The seed has to be valid, because for this tool the agent
+            # being checked is the SIGNING ACCOUNT -- which only exists
+            # once the wallet is derived from the seed. It is generated at
+            # runtime and never written down, so no seed-shaped literal
+            # appears in the repository.
+            "seed": _ephemeral_wallet().seed,
         },
     )
     assert out["error"] == "NOT_AUTHORIZED"
