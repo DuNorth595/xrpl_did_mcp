@@ -4,6 +4,46 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- **A committed XRPL family seed was removed from this repository, and
+  the history was rewritten so it is no longer reachable.** The
+  policy-gate test in `tests/test_write_tool_policy_gate.py` committed a
+  valid-format seed literal so the tool under test would have a signing
+  account to check. A classic seed is spendable-format key material even
+  when the account it derives is unfunded and throwaway, and it
+  contradicted the policy this project already enforces elsewhere in the
+  family (`xrpl_agent_id` has shipped a seed scanner since v0.5.0, with
+  a deliberately empty allowlist).
+
+  The test needs a VALID seed, not a committed one, because the tool
+  checks the SIGNING ACCOUNT and that only exists once the wallet is
+  derived. The wallet is now generated at runtime with
+  `Wallet.create()`, using the same helper shape `tests/test_server.py`
+  already used.
+
+  The two commits that carried the literal have been rewritten, and the
+  repository has been repacked. **A fresh mirror clone of this repository
+  now contains no seed-shaped literal in any reachable object** — which
+  is the standard `xrpl_agent_id` v0.5.4 set for itself when it dropped a
+  branch over the same kind of fixture.
+
+### Added
+
+- **A seed scanner in CI.** `scripts/check_no_seeds.py` (vendored from
+  `xrpl_agent_id`) runs as a `Seed scanner` step, so a seed-shaped
+  literal cannot be committed again without CI failing. A one-off
+  deletion without a gate is how the literal comes back.
+
+  The scanner's exemption mechanism was tightened while it was being
+  vendored: it uses a line-scoped `SAFE_LINES` map rather than a
+  path-keyed allowlist, so an exemption covers one marked line rather
+  than an entire file. The one exemption is a settled mainnet transaction
+  hash used as a test fixture, which is public chain data and has the
+  same 64-hex shape as a seed.
+
 ## [0.6.0] — 2026-10-29
 
 Credential discovery.
